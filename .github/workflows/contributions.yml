@@ -1,0 +1,47 @@
+# Saves the public GitHub contribution calendar to the "data" branch.
+# The portfolio page reads that file, so main gets no automated commits.
+name: Contribution calendar
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: contributions
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Fetch the calendar
+        run: |
+          set -euo pipefail
+          mkdir out
+          gh api graphql -f login="$GITHUB_REPOSITORY_OWNER" -f query='
+            query($login: String!) {
+              user(login: $login) {
+                contributionsCollection {
+                  contributionCalendar {
+                    totalContributions
+                    weeks { contributionDays { date contributionCount contributionLevel } }
+                  }
+                }
+              }
+            }' --jq '.data.user.contributionsCollection.contributionCalendar
+              | {total: .totalContributions, updated: (now | todate),
+                 days: [.weeks[].contributionDays[] | [.date, .contributionCount,
+                   ({NONE: 0, FIRST_QUARTILE: 1, SECOND_QUARTILE: 2, THIRD_QUARTILE: 3, FOURTH_QUARTILE: 4}[.contributionLevel])]]}' \
+            > out/contributions.json
+          jq -e '(.days | length) > 360 and (.total | type) == "number"' out/contributions.json
+      - name: Publish to the data branch
+        run: |
+          set -euo pipefail
+          cd out
+          git init -q -b data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add contributions.json
+          git commit -q -m "Update contribution calendar"
+          git push -q --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
