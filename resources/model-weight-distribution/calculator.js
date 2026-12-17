@@ -1,0 +1,6 @@
+(()=>{const $=i=>document.getElementById(i),val=i=>Number($(i).value);
+function run(){const m=val('model'),n=val('net'),s=val('storage'),tp=val('tp'),pp=val('pp'),out=$('results');
+if(!(m>0&&n>0&&s>0)){out.innerHTML='<p class="err">Enter numbers above zero.</p>';return}
+const shard=m/pp,gpu=shard/tp,dp=1000/(tp*pp),rows=[['Storage read',m/s],['Network into each server',shard/(n/8)],['NVMe write',$('disk').checked?shard/14:0]],max=Math.max(...rows.map(r=>r[1]));
+out.innerHTML='<div class="kpis">'+[[max.toFixed(2)+' s','ideal lower bound'],[gpu.toFixed(2)+' GB','weights per GPU'],[shard.toFixed(2)+' GB','per server'],[dp.toLocaleString('en-US',{maximumFractionDigits:2}),'copies of the model']].map(([a,b])=>'<div class="kpi"><b>'+a+'</b><span>'+b+'</span></div>').join('')+'</div>'+rows.map(([a,t])=>'<div class="lane'+(t===max?' top1':'')+'"><span>'+a+(t===max?' (sets the floor)':'')+'</span><b>'+t.toFixed(2)+' s</b><i style="--w:'+(100*t/max).toFixed(1)+'%"></i></div>').join('')+(gpu>80?'<p class="err">The weights alone would not fit on an 80 GB GPU.</p>':'')+(Number.isInteger(dp)?'':'<p class="err">Tensor × pipeline parallelism must divide 1,000 evenly.</p>')}
+document.querySelectorAll('#weights-calc input,#weights-calc select').forEach(e=>e.addEventListener('input',run));run()})();

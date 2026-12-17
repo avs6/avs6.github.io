@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Fabric Design and Sizing | Abijith Sharma</title>
+<meta name="description" content="A calculator and guide for sizing GPU cluster networks: two-tier and three-tier Clos, rails, planes and oversubscription.">
+<link rel="canonical" href="https://avs6.github.io/resources/ai-fabric-design/">
+<meta property="og:title" content="AI Fabric Design and Sizing"><meta property="og:description" content="A calculator and guide for sizing GPU cluster networks: two-tier and three-tier Clos, rails, planes and oversubscription."><meta property="og:type" content="article"><meta property="og:url" content="https://avs6.github.io/resources/ai-fabric-design/">
+<meta name="theme-color" content="#08131f">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Funnel+Display:wght@500;600&family=Funnel+Sans:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../../styles.css?v=18ae6434">
+</head><body><a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="wrap"><a class="brand" href="../../">Abijith Sharma</a><a class="back" href="../">All AI infra resources</a></div></header>
+<main id="main">
+<section class="deep lab-hero guide-hero"><div class="wrap"><h1>AI Fabric Design and Sizing</h1><p class="lede">How to plan the network that connects a GPU cluster, with a calculator that checks whether the design can really be built.</p><p class="guide-meta">11 min read. Last reviewed 17 December 2026.</p></div></section>
+<div class="wrap guide"><nav class="toc" aria-label="On this page"><p>On this page</p><ol><li><a href="#calculator">Design calculator</a></li><li><a href="#terms">Terms in plain words</a></li><li><a href="#mistakes">Four common mistakes</a></li><li><a href="#contract">Write the design contract first</a></li><li><a href="#radix">Switch ports and bandwidth</a></li><li><a href="#two-tier">Build a two-tier Clos</a></li><li><a href="#three-tier">Build a three-tier Clos</a></li><li><a href="#rails">Rails and planes</a></li><li><a href="#worked">Four worked designs</a></li><li><a href="#physical">From links to a physical design</a></li><li><a href="#testing">Acceptance tests</a></li><li><a href="#reading">Further reading</a></li></ol></nav>
+<article class="prose-g"><h2 id="calculator">Design calculator</h2><p>Pick a preset or enter your own numbers. The calculator builds a full leaf–spine or three-tier network and checks that every switch has enough ports.</p><div class="calc" id="calc-fabric-reviewed" data-calc="fabric-reviewed"></div>
+<p class="mini">The calculator validates the specified uniform construction, not an OEM-approved solution. All host attachments are assumed evenly replicated across planes. It reports logical ports and link ends, not a purchase-ready transceiver SKU list. Core growth ceilings are port ceilings before rail alignment, rack packing, routing or software constraints.</p>
+
+<h2 id="terms">Terms in plain words</h2><dl class="terms"><div><dt>Leaf and spine</dt><dd>Leaf switches connect to the servers. Spine switches connect the leaves to each other.</dd></div><div><dt>Clos</dt><dd>A network built from layers of switches, with many equal paths between any two servers.</dd></div><div><dt>Core</dt><dd>A third switch layer, added when leaves and spines alone run out of ports.</dd></div><div><dt>Radix</dt><dd>How many ports a switch has at a given speed.</dd></div><div><dt>Cage and breakout</dt><dd>A cage is the physical socket. Breakout splits one socket into several slower ports.</dd></div><div><dt>Oversubscription</dt><dd>How much server bandwidth a leaf takes in compared with what it can send up. 1:1 means no shortfall.</dd></div><div><dt>Plane</dt><dd>A complete, separate copy of the network. Each server connects to every plane.</dd></div><div><dt>Rail</dt><dd>A group made of the same numbered GPU or network port from every server, wired to the same leaves.</dd></div></dl><h2 id="mistakes">Four common mistakes</h2><ul class="dots">
+<li><b>Joining “independent” planes at a shared spine.</b> Each plane needs its own leaf, spine and core switches. NICs, power and conduits can still fail together.</li>
+<li><b>Dividing total ports to get a spine count.</b> That is only a lower bound. Every leaf–spine pair needs a whole number of links, and every switch must stay within its port count.</li>
+<li><b>Treating “NVL8” as any eight-GPU server.</b> It also appears in specific product names. Say “eight-GPU NVLink domain”, then check the real NIC attachment.</li>
+<li><b>Expecting a breakout cable to create a second plane.</b> The NIC, transport, switch and optics must all support it.</li></ul><h2 id="contract">Write the design contract first</h2>
+<p>A design contract is the list of facts the topology depends on. Record GPUs per server/tray, GPUs per NVLink domain, usable scale-out NIC ports, links per GPU-equivalent endpoint, plane count, per-plane port speed, rail assignment and the workload’s parallelism groups. Draw GPU ↔ PCIe/NUMA ↔ NIC ↔ leaf attachment. “One port per GPU” is an explicit scenario assumption, not a property implied by NVL72.</p>
+<pre class="math">G = GPUs; a = endpoint links per GPU in EACH plane; P = plane count
+E_plane = G × a                         total host links = P × G × a
+Per-GPU provisioned scale-out rate = P × a × B Gb/s
+
+Example: 576 GPUs × 1 port/plane × 2 planes × 400G = 1,152 host links.
+Each plane must connect ALL 576 GPU-equivalent endpoints in this model.
+Independent planes do not multiply the number of fully attached GPUs.</pre>
+<p>Distinguish <b>replicated attachment</b> (each endpoint participates in every plane) from <b>partitioned ownership</b> (different GPUs belong to different planes). The latter may increase the sum of attached endpoints, but it is a different connectivity and collective-execution model. Never transfer a capacity formula between them without drawing the endpoint map.</p>
+
+<h2 id="radix">Switch ports and bandwidth</h2>
+<pre class="math">C physical cages × b supported breakout links per cage = k logical ports
+k × B ≤ C × cage rate                    (same direction and units)
+64 × 800G = 128 × 400G = 51.2 Tb/s       (one-direction aggregate port rate)</pre>
+<p>This equality is necessary, not sufficient. Verify the SKU’s supported lanes, port groups, FEC, optic electrical interface, NOS/firmware and host mode. Never infer 512 usable 100G ports solely by dividing a 51.2T ASIC rating. Keep full-duplex marketing rates separate from one-direction port-rate sums.</p>
+<pre class="math">General leaf oversubscription = d × B_down / (u × B_up)
+Uniform-speed construction: d + u = k
+For a target upper bound r: d = floor(k × r/(r+1)); u = k − d
+Actual provisioned ratio = d/u, not the requested floating-point ratio
+k=128, target 2:1 → d=85, u=43 → actual 1.9767:1</pre>
+<p>Mixed-speed leaves must be solved in bandwidth units with their physical lane allocation. The calculator above uses one logical port speed at every tier. “1:1” is a capacity statement; it does not guarantee that ECMP, transport, collective algorithms and a particular traffic matrix achieve line rate.</p>
+
+<h2 id="two-tier">Build a two-tier Clos</h2>
+<pre class="math">E endpoints in one independent network; k uniform-speed switch radix
+L = ceil(E/d) leaves                      (flat attachment)
+Choose integer S spines and q parallel links per leaf–spine pair:
+    S × q = u                            all leaf uplinks assigned
+    L × q ≤ k                            each spine fits
+Minimum-switch choice: largest divisor q of u with L × q ≤ k
+    S = u/q
+Host links = E; leaf–spine links = L × u
+Switch-side logical ports = E + 2 × L × u
+Optical link ends if ALL links are optical = 2 × (E + L × u)
+Maximum leaves at fixed q = floor(k/q)
+Theoretical endpoint ceiling = floor(k/q) × d</pre>
+<p>The count <code>ceil(L×u/k)</code> is only a lower bound. At k=128, L=9 and u=64 it suggests five spines, but 64/5 links per pair is not an integer. The smallest valid uniform design has eight spines and q=8. Choosing more spines with smaller q may buy growth without changing existing leaf attachments; compare the cabling plan rather than only today’s switch total.</p>
+
+<h2 id="three-tier">Build a three-tier Clos</h2>
+<p>Use h=k/2. A pod contains up to h leaves and u aggregation switches. Every leaf connects once to each of its pod’s u aggregations. Each aggregation uses up to h ports downward and exactly h ports toward cores. This also supports leaf oversubscription through d/u; upper-tier links remain fully provisioned.</p>
+<pre class="math">Q = ceil(L/h) pods                       require Q ≤ k
+Aggregation switches = Q × u
+Core groups = u                          one group per aggregation index
+Choose c cores per group and q_c links per aggregation–core pair:
+    c × q_c = h                          integer, exact
+    Q × q_c ≤ k                          core degree fits
+Cores = u × c                            not a global rounded port sum
+Leaf–aggregation links = L × u
+Aggregation–core links = Q × u × h
+
+Canonical core: c=h, q_c=1 → u×h cores, even when only a few pods are installed
+Compact bundled core: choose the smallest divisor c of h satisfying Q×h/c ≤ k
+Full non-oversubscribed build: k pods, k²/2 leaves + k²/2 aggregations, k²/4 cores,
+                              k³/4 endpoints</pre>
+<p><b>Worked example:</b> k=64, E=3,072, d=u=h=32 gives three pods, 96 leaves and 96 aggregations. There are 32 core groups. A global division suggests 48 cores, but cannot place the same integer number in every group. Compact construction uses c=2, q_c=16 and <b>64 cores</b>; each core uses 3×16=48 ports. Canonical construction uses 1,024 cores, sparsely populated. Both have 3,072 aggregation–core links; they differ in bundling, switch count and growth wiring.</p>
+<p>The compact design has a specific growth limit: adding pods beyond <code>floor(k/q_c)</code> requires changing bundles and/or core population. The canonical design preserves its fixed core map while adding pods. Neither design should be called “canonical” merely because its total ports balance. Partial last pods keep upward aggregation ports provisioned; consequently total links need not equal 3×active endpoints.</p>
+
+<h2 id="rails">Rails and planes</h2>
+<figure><div class="dg" tabindex="0"><svg viewBox="0 0 800 300" role="img" aria-label="Leaf switches connected to spine switches in two separate planes"><text x="30" y="34" class="m">Plane A</text><path d="M90 94L60 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><path d="M90 94L153 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><path d="M90 94L246 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><path d="M90 94L339 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><path d="M200 94L60 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><path d="M200 94L153 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><path d="M200 94L246 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><path d="M200 94L339 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><path d="M310 94L60 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><path d="M310 94L153 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><path d="M310 94L246 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><path d="M310 94L339 170" stroke="#7db1f5" stroke-width="1.5" fill="none"/><rect x="50" y="56" width="80" height="38" rx="7" fill="#17365c" stroke="#7db1f5" stroke-width="1.3"/><text x="90" y="80" text-anchor="middle">Spine</text><rect x="160" y="56" width="80" height="38" rx="7" fill="#17365c" stroke="#7db1f5" stroke-width="1.3"/><text x="200" y="80" text-anchor="middle">Spine</text><rect x="270" y="56" width="80" height="38" rx="7" fill="#17365c" stroke="#7db1f5" stroke-width="1.3"/><text x="310" y="80" text-anchor="middle">Spine</text><rect x="24" y="170" width="74" height="38" rx="7" fill="#17365c" stroke="#7db1f5" stroke-width="1.3"/><text x="61" y="194" text-anchor="middle">Leaf</text><rect x="117" y="170" width="74" height="38" rx="7" fill="#17365c" stroke="#7db1f5" stroke-width="1.3"/><text x="154" y="194" text-anchor="middle">Leaf</text><rect x="210" y="170" width="74" height="38" rx="7" fill="#17365c" stroke="#7db1f5" stroke-width="1.3"/><text x="247" y="194" text-anchor="middle">Leaf</text><rect x="303" y="170" width="74" height="38" rx="7" fill="#17365c" stroke="#7db1f5" stroke-width="1.3"/><text x="340" y="194" text-anchor="middle">Leaf</text><text x="430" y="34" class="m">Plane B</text><path d="M490 94L460 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><path d="M490 94L553 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><path d="M490 94L646 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><path d="M490 94L739 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><path d="M600 94L460 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><path d="M600 94L553 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><path d="M600 94L646 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><path d="M600 94L739 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><path d="M710 94L460 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><path d="M710 94L553 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><path d="M710 94L646 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><path d="M710 94L739 170" stroke="#58c48f" stroke-width="1.5" fill="none"/><rect x="450" y="56" width="80" height="38" rx="7" fill="#14392f" stroke="#58c48f" stroke-width="1.3"/><text x="490" y="80" text-anchor="middle">Spine</text><rect x="560" y="56" width="80" height="38" rx="7" fill="#14392f" stroke="#58c48f" stroke-width="1.3"/><text x="600" y="80" text-anchor="middle">Spine</text><rect x="670" y="56" width="80" height="38" rx="7" fill="#14392f" stroke="#58c48f" stroke-width="1.3"/><text x="710" y="80" text-anchor="middle">Spine</text><rect x="424" y="170" width="74" height="38" rx="7" fill="#14392f" stroke="#58c48f" stroke-width="1.3"/><text x="461" y="194" text-anchor="middle">Leaf</text><rect x="517" y="170" width="74" height="38" rx="7" fill="#14392f" stroke="#58c48f" stroke-width="1.3"/><text x="554" y="194" text-anchor="middle">Leaf</text><rect x="610" y="170" width="74" height="38" rx="7" fill="#14392f" stroke="#58c48f" stroke-width="1.3"/><text x="647" y="194" text-anchor="middle">Leaf</text><rect x="703" y="170" width="74" height="38" rx="7" fill="#14392f" stroke="#58c48f" stroke-width="1.3"/><text x="740" y="194" text-anchor="middle">Leaf</text><path d="M60 208L60 246" stroke="#567798" stroke-width="1.5" fill="none"/><path d="M153 208L153 246" stroke="#567798" stroke-width="1.5" fill="none"/><path d="M246 208L246 246" stroke="#567798" stroke-width="1.5" fill="none"/><path d="M339 208L339 246" stroke="#567798" stroke-width="1.5" fill="none"/><path d="M460 208L460 246" stroke="#567798" stroke-width="1.5" fill="none"/><path d="M553 208L553 246" stroke="#567798" stroke-width="1.5" fill="none"/><path d="M646 208L646 246" stroke="#567798" stroke-width="1.5" fill="none"/><path d="M739 208L739 246" stroke="#567798" stroke-width="1.5" fill="none"/><rect x="24" y="246" width="752" height="42" rx="7" fill="#17304a" stroke="#567798" stroke-width="1.3"/><text x="400" y="272" text-anchor="middle">GPU servers, attached to both planes</text></svg></div><figcaption>No shared spine between planes. Shared hosts/NIC ASICs, power feeds, conduits and control systems can still create correlated failures. Logical ports require platform and transport support.</figcaption></figure>
+<pre class="math">Replicated endpoint attachment; no shared fabric switches between planes:
+GPU/NIC logical port A → plane A leaf → plane A spine [→ plane A core]
+GPU/NIC logical port B → plane B leaf → plane B spine [→ plane B core]
+
+Within ONE plane, select one rail model:
+A. Flat/shared leaves:                 L = ceil(E/d)
+B. Rail-aligned leaves, shared spine:  L = R × ceil((E/R)/d), for equal rails
+C. Independent rail fabrics:          solve E/R per rail; multiply by R
+Then multiply each complete per-plane design by P.</pre>
+<p>Mode B preserves leaf attachment by rail but shares the upper fabric. Mode C prohibits direct cross-rail scale-out paths; local NVLink forwarding, transport/library support or another explicitly designed network must provide the needed cross-rail communication. The calculator assumes equal endpoint counts per rail. Unequal rails require a separate plan for each rail and summation; taking an average can under-size the busiest rail.</p>
+<p>In three tiers, rails can share a pod’s aggregations or use independent rail-specific pod/core groups. These choices are not interchangeable wiring labels: ceiling operations and pod populations can change the switch totals. Map rank placement and TP/DP/PP/EP groups before assuming traffic remains on one rail.</p>
+
+<h2 id="worked">Four worked designs</h2>
+<div class="table-wrap" tabindex="0"><table><tr><th>Case</th><th>Construction and counts</th><th>What it teaches</th></tr>
+<tr><td>576 endpoints, k=128, 400G, 1:1, flat, two planes</td><td>Per plane: d=u=64; L=9, S=8, q=8. Both planes: 18 leaves + 16 spines = 34 switches. Host links 1,152; inter-switch links 1,152; total links 2,304.</td><td>512 endpoint slots per plane cannot fit eight 72-GPU domains; 576 active endpoints require nine leaves per plane under this flat model.</td></tr>
+<tr><td>Same 576 endpoints, four rail-aligned leaf groups, shared spines</td><td>Each rail has 144 endpoints: three leaves/rail → L=12 per plane. S=8, q=8. Both planes: 40 switches, 1,152 host links and 1,536 inter-switch links.</td><td>Rail-preserving leaf rounding strands downlink slots and changes the BOM. A flat ceiling undercounts leaves.</td></tr>
+<tr><td>Same endpoints, four independent rails per plane</td><td>One rail network: E=144, L=3, S=2, q=32. Eight rail-plane instances: 24 leaves + 16 spines = 40 switches.</td><td>Same switch total here is incidental; core degrees and cross-rail reachability differ. Do not infer equivalence from cost alone.</td></tr>
+<tr><td>32,768 endpoints, k=64, 400G, flat, one plane</td><td>32 full pods; 1,024 leaves and 1,024 aggregations. Compact core: 32 groups ×16 cores, q_c=2 → 512 cores. Canonical core: 1,024 cores, q_c=1. Both use 98,304 total links.</td><td>The 2,560-switch compact result and 3,072-switch canonical result require different explicit core wiring. A formula without a diagram is incomplete.</td></tr>
+</table></div>
+
+<h2 id="physical">From links to a physical design</h2>
+<ol>
+<li><b>Inventory per box and bank:</b> host-down, leaf-up, spine-down and core links, then unused ports by role. Apply breakout and module packing to each device’s permitted port groups. <code>ceil(total ports / ports per module)</code> across the whole fleet can undercount modules because a half-used module cannot be shared across boxes.</li>
+<li><b>Separate cable assemblies:</b> fiber plus pluggables, DAC, AEC and AOC have different item counts. A breakout harness has parent/child interfaces and specific polarity; it is not automatically two generic point-to-point cable SKUs.</li>
+<li><b>Resolve reach and serviceability:</b> rack coordinates, paths, tray exits, patch panels, bend radius, loss budget, fiber type/connector and repair access. Add sparing as a separate policy rather than hiding it in link arithmetic.</li>
+<li><b>Budget facilities:</b> switch and optic power by selected SKU and operating mode, airflow/liquid requirements, power feeds, CDU interfaces and failure boundaries. Count front-end, storage, OOB, UFM/management and telemetry networks separately.</li>
+<li><b>State routing assumptions:</b> ECMP/flowlet/spraying/adaptive routing, transport reorder/retry capability, congestion feedback and failure detection. Multiple equal-cost paths are not proof that an RDMA flow uses them efficiently.</li>
+</ol>
+
+<h2 id="testing">Acceptance tests</h2>
+<p>Begin with topology discovery and per-link counters, then host/GPU/NIC attachment, point-to-point RDMA, collectives at realistic message sizes, and an actual representative workload. Compare ranks and tails, not only fleet averages. Inject a link, spine, leaf and plane outage in a test environment and measure progress, recovery time, lost work and degraded goodput. Plane independence does not guarantee job survival; validate NIC, driver, transport and runtime behavior.</p>
+<h2 id="reading">Further reading</h2><ol class="paper-list">
+<li><a href="https://docs.nvidia.com/dgx-superpod/reference-architecture-scalable-infrastructure-gb200/latest/network-fabrics.html" target="_blank" rel="noopener noreferrer">NVIDIA DGX GB200 SuperPOD — Network Fabrics</a><span>Read the actual rack/SU attachment diagrams and all separate networks. Record edition and switch generation; do not transplant the BOM into another OEM platform.</span></li>
+<li><a href="https://docs.nvidia.com/dgx-superpod/reference-architecture/scalable-infrastructure-b300/latest/network-fabrics.html" target="_blank" rel="noopener noreferrer">NVIDIA DGX B300 / Spectrum-4 reference — Network Fabrics</a><span>Compare its multi-planar and rail mapping with the GB200 reference; distinguish GPU count from system count.</span></li>
+<li><a href="https://cs.stanford.edu/~keithw/sigcomm2024/sigcomm24-final878-acmpaginated.pdf" target="_blank" rel="noopener noreferrer">Alibaba HPN — SIGCOMM 2024</a><span>Study dual-ToR, rail optimization, plane design and workload locality. Reconstruct a failure path before interpreting a topology diagram.</span></li>
+<li><a href="https://engineering.fb.com/wp-content/uploads/2024/08/sigcomm24-final246.pdf" target="_blank" rel="noopener noreferrer">RDMA over Ethernet for Distributed AI Training at Meta Scale — SIGCOMM 2024</a><span>Read routing evolution, collective-driven congestion handling and operational diagnosis together; this is a production system, not a generic lossless-fabric recipe.</span></li>
+<li><a href="https://arxiv.org/abs/2605.04333" target="_blank" rel="noopener noreferrer">MRC and SRv6 — resilient AI supercomputer networking</a><span>Read multipath transport, two-tier multi-plane radix scaling and static source routing. Explain the endpoint support that makes failure bypass possible.</span></li>
+<li><a href="https://arxiv.org/abs/2508.08906" target="_blank" rel="noopener noreferrer">Ultra Ethernet design principles</a><span>Compare the transport’s delivery and congestion model with RoCE and MRC rather than treating every Ethernet fabric as equivalent.</span></li>
+<li><a href="https://github.com/NVIDIA/nccl-tests/blob/master/doc/PERFORMANCE.md" target="_blank" rel="noopener noreferrer">NCCL tests — performance and bandwidth definitions</a><span>Derive the collective-specific busBW factor; keep bytes/s, bits/s, aggregate throughput and per-rank traffic distinct.</span></li>
+<li><a href="https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/troubleshooting.html" target="_blank" rel="noopener noreferrer">NCCL troubleshooting and linked diagnostics</a><span>Trace GPU-to-NIC placement, IOMMU/ACS, network selection, runtime and RAS diagnosis before experimenting with tuning variables.</span></li>
+</ol>
+<div class="lab"><h3>Design exercise</h3><p>Design 64 NVL72 domains for one specified OEM platform and two workload mixes: dense training and expert-parallel inference. Compare flat/shared rails, independent rails and replicated planes. Produce a port adjacency table, rank map, three-tier alternative, transceiver/cable list by device, failure matrix, growth recabling plan, power/thermal budget and acceptance thresholds. Use the platform’s actual NIC mapping; GPU count alone is insufficient.</p></div>
+
+<aside class="made"><p>I build these guides with AI assistance. The calculations were last checked on 17 December 2026. The numbers are illustrative, so confirm them against vendor documentation before you buy or deploy anything.</p></aside></article></div>
+</main><footer><div class="wrap"><a href="../">All AI infra resources</a><span>Austin, Texas</span></div></footer><script src="calculator.js?v=6719e3c0"></script></body></html>
