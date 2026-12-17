@@ -240,7 +240,7 @@ figcaption{margin-top:14px;font-size:15.5px;color:var(--ink-2)}
 .shelf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--gap)}
 .shelf-card{border:1px solid var(--line);border-radius:10px;background:var(--paper);padding:26px 26px 16px}
 .shelf-card>p{margin-top:8px;color:var(--ink-2)}
-.shelf-card ul{margin-top:18px}.shelf-card li{border-top:1px solid var(--line);padding:13px 0}
+.shelf-card ul{margin-top:18px}.shelf.chans{margin-top:0}.shelf-card li{border-top:1px solid var(--line);padding:13px 0}
 .shelf-card a{font-weight:600;color:var(--blue)}.shelf-card span{display:block;font-size:15.5px;color:var(--ink-2)}
 .guide-hero h1{max-width:22ch}.guide-meta{margin-top:22px;font-size:16px}
 .guide{display:grid;grid-template-columns:230px minmax(0,800px);gap:clamp(36px,6vw,90px);padding-block:clamp(40px,5vw,68px)}
@@ -298,3 +298,12 @@ figcaption{margin-top:14px;font-size:15.5px;color:var(--ink-2)}
 .vid>input{flex:none;width:20px;height:20px;margin:3px 0 0;accent-color:var(--blue)}.vid>div{min-width:0}
 .vid a{font-weight:600}.vid span{display:block;font-size:15.5px}.vid:has(>input:checked) a{color:var(--ink-2);font-weight:500}
 .vid details{border:0;padding:6px 0 0}.vid summary{font-weight:500;font-size:15.5px;color:var(--ink-2);margin:0}.vid details li{font-size:15.5px;margin-top:6px;padding-left:16px}
+
+/* Articles and channels */
+.shelf.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.chan-h{margin:44px 0 18px}.head+.chan-h{margin-top:0}
+.chans .shelf-card{border-bottom:1px solid var(--line);padding:24px 26px}.chans h4{margin:0;font:600 20px/1.25 var(--display)}
+.chans>.shelf-card{border:1px solid var(--line)}.chans>.shelf-card>p{margin-top:6px}
+.latest a{font-weight:500;color:var(--ink);overflow-wrap:anywhere}.latest a:hover{color:var(--blue)}.latest li:last-child{padding-bottom:0}
+@media(max-width:760px){.shelf.two{grid-template-columns:1fr}}
+.jump{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:30px}.jump a{color:var(--ice);font-weight:600;padding:4px 0}.jump a:hover{color:#fff}

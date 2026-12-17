@@ -1,0 +1,14 @@
+[
+ {"id":"gpumode","kind":"youtube","name":"GPU MODE","url":"https://www.youtube.com/@GPUMODE","feed":"https://www.youtube.com/feeds/videos.xml?channel_id=UCJgIbYl6C5no72a0NUAPcTA","about":"GPU programming and performance talks"},
+ {"id":"hotchips","kind":"youtube","name":"Hot Chips","url":"https://www.youtube.com/@hotchipsvideos","feed":"https://www.youtube.com/feeds/videos.xml?channel_id=UCjtg-76lhmVr0K86zMxbFGw","about":"Chip designers on their own chips"},
+ {"id":"stanford","kind":"youtube","name":"Stanford Online","url":"https://www.youtube.com/@stanfordonline","feed":"https://www.youtube.com/feeds/videos.xml?channel_id=UCBa5G_ESCn8Yd4vw5U-gIcg","about":"Full university courses, many on AI"},
+ {"id":"umarjamil","kind":"youtube","name":"Umar Jamil","url":"https://www.youtube.com/@umarjamilai","feed":"https://www.youtube.com/feeds/videos.xml?channel_id=UCtAcpQcYerN8xxZJYTfWBMw","about":"Models and training built from scratch"},
+ {"id":"karpathy","kind":"youtube","name":"Andrej Karpathy","url":"https://www.youtube.com/@AndrejKarpathy","feed":"https://www.youtube.com/feeds/videos.xml?channel_id=UCXUPKJO5MZQN11PqgIvyuvQ","about":"How language models work, step by step"},
+ {"id":"neuralkian","kind":"youtube","name":"neuralkian","url":"https://www.youtube.com/@neuralkian","feed":"https://www.youtube.com/feeds/videos.xml?channel_id=UCj_4NBNhXIqJtofMwqXzaIg","about":"Walkthroughs of training guides and new models"},
+ {"id":"semianalysis","kind":"substack","name":"SemiAnalysis","url":"https://newsletter.semianalysis.com/","feed":"https://newsletter.semianalysis.com/feed","about":"Chips, data centers and their economics. Partly paid"},
+ {"id":"aheadofai","kind":"substack","name":"Ahead of AI","url":"https://magazine.sebastianraschka.com/","feed":"https://magazine.sebastianraschka.com/feed","about":"Sebastian Raschka on how LLMs are built"},
+ {"id":"interconnects","kind":"substack","name":"Interconnects","url":"https://www.interconnects.ai/","feed":"https://www.interconnects.ai/feed","about":"Nathan Lambert on open models and post-training"},
+ {"id":"latentspace","kind":"substack","name":"Latent Space","url":"https://www.latent.space/","feed":"https://www.latent.space/feed","about":"Interviews and news for AI engineers"},
+ {"id":"mlatscale","kind":"substack","name":"Machine Learning at Scale","url":"https://machinelearningatscale.substack.com/","feed":"https://machinelearningatscale.substack.com/feed","about":"ML systems in production"},
+ {"id":"jamwithai","kind":"substack","name":"Jam with AI","url":"https://jamwithai.substack.com/","feed":"https://jamwithai.substack.com/feed","about":"Hands-on AI engineering projects"}
+]
