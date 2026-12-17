@@ -146,6 +146,7 @@ img,svg{display:block;max-width:100%}
 .spot svg{width:100%;height:auto}
 .d-key{fill:#1c4a9e;stroke:#9cc4ff}
 .d-seal{stroke:var(--signal);stroke-dasharray:5 5}
+.spot .go{margin-top:24px}
 .facts{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:18px;margin-top:28px;padding-top:20px;border-top:1px solid var(--deep-line)}
 .facts div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
 .facts dd{font:600 26px/1.2 var(--display)}
