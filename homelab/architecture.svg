@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 500" role="img" aria-labelledby="arch-title arch-desc">
+            <title id="arch-title">Homelab architecture</title>
+            <desc id="arch-desc">Original homelab diagram with private labels removed. Model requests pass through LiteLLM and the RunLedger gateway to Ollama or OpenRouter. The gateway records usage. OTLP telemetry flows through a collector and MCP telemetry goes directly to the RunLedger API.</desc><style>
+svg{background:#22221f;--card:#22221f;--ink:#eeede8;--muted:#a6a49b;--line:#36352f;--ai:#5cc196;--apps:#6aa6e8;--admin:#d9b45a;--data:#b98ae6;--code-bg:#2b2a26}
+text{font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;}
+.bx rect{fill: var(--card); stroke: var(--line); stroke-width: 1.5;}
+.bx.ai rect{stroke: var(--ai); stroke-width: 2;}
+.bx.otl rect{stroke: var(--data); stroke-width: 2;}
+.bx.rl rect{stroke: var(--apps); stroke-width: 2.5;}
+.bx.ext rect{fill: var(--code-bg);}
+.t{font-size: 14px; font-weight: 700; fill: var(--ink);}
+.s{font-size: 12px; fill: var(--muted);}
+.hl{font-size: 13px; font-weight: 700; fill: var(--apps);}
+.col{font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; fill: var(--muted);}
+.el{font-size: 11px; font-weight: 600;}
+path{fill: none; stroke-width: 2;}
+.e-model{stroke: var(--ai);}
+.l-model{fill: var(--ai);}
+.e-meter{stroke: var(--apps);}
+.l-meter{fill: var(--apps);}
+.e-otlp{stroke: var(--data); stroke-dasharray: 7 5;}
+.l-otlp{fill: var(--data);}
+.e-mcp{stroke: var(--admin); stroke-dasharray: 2 5; stroke-linecap: round;}
+.l-mcp{fill: var(--admin);}
+</style>
+            <defs>
+              <marker id="ah-model" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ai);stroke:none"/></marker>
+              <marker id="ah-meter" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--apps);stroke:none"/></marker>
+              <marker id="ah-otlp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--data);stroke:none"/></marker>
+              <marker id="ah-mcp" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--admin);stroke:none"/></marker>
+            </defs>
+
+            <text class="col" x="20" y="22">Clients</text>
+            <text class="col" x="320" y="22">Front doors</text>
+            <text class="col" x="640" y="22">RunLedger</text>
+            <text class="col" x="960" y="22">Models</text>
+
+            
+            <path class="e-model" d="M240,61 C282,61 278,100 316,100" marker-end="url(#ah-model)"/>
+            <path class="e-model" d="M240,111 C282,111 278,116 316,116" marker-end="url(#ah-model)"/>
+            <path class="e-model" d="M240,161 C282,161 278,132 316,132" marker-end="url(#ah-model)"/>
+            <path class="e-model" d="M240,211 C282,211 278,148 316,148" marker-end="url(#ah-model)"/>
+            <path class="e-model" d="M240,261 C282,261 278,164 316,164" marker-end="url(#ah-model)"/>
+            <path class="e-model" d="M550,132 H636" marker-end="url(#ah-model)"/>
+            <path class="e-model" d="M880,118 C920,118 916,70 956,70" marker-end="url(#ah-model)"/>
+            <path class="e-model" d="M880,146 C920,146 916,180 956,180" marker-end="url(#ah-model)"/>
+            <path class="e-meter" d="M760,172 V286" marker-end="url(#ah-meter)"/>
+            <path class="e-otlp" d="M240,316 C282,316 278,328 316,328" marker-end="url(#ah-otlp)"/>
+            <path class="e-otlp" d="M240,382 C282,382 278,352 316,352" marker-end="url(#ah-otlp)"/>
+            <path class="e-otlp" d="M550,340 H636" marker-end="url(#ah-otlp)"/>
+            <path class="e-mcp" d="M240,448 H636" marker-end="url(#ah-mcp)"/>
+
+            <text class="el l-model" x="593" y="122" text-anchor="middle">client's key</text>
+            <text class="el l-model" x="262" y="34">client keys</text>
+            <text class="el l-meter" x="770" y="226">records</text>
+            <text class="el l-meter" x="770" y="240">every call</text>
+            <text class="el l-otlp" x="270" y="300">OTLP</text>
+            <text class="el l-otlp" x="593" y="330" text-anchor="middle">telemetry key</text>
+            <text class="el l-mcp" x="438" y="440" text-anchor="middle">MCP · telemetry key</text>
+
+            <g class="bx"><rect x="20" y="40" width="220" height="42" rx="10"/><text class="t" x="34" y="58">[redacted]</text><text class="s" x="34" y="74"></text></g>
+            <g class="bx"><rect x="20" y="90" width="220" height="42" rx="10"/><text class="t" x="34" y="108">[redacted]</text><text class="s" x="34" y="124"></text></g>
+            <g class="bx"><rect x="20" y="140" width="220" height="42" rx="10"/><text class="t" x="34" y="158">[redacted]</text><text class="s" x="34" y="174"></text></g>
+            <g class="bx"><rect x="20" y="190" width="220" height="42" rx="10"/><text class="t" x="34" y="208">[redacted]</text><text class="s" x="34" y="224"></text></g>
+            <g class="bx"><rect x="20" y="240" width="220" height="42" rx="10"/><text class="t" x="34" y="258">Scripts and agents</text><text class="s" x="34" y="274"></text></g>
+            <g class="bx"><rect x="20" y="290" width="220" height="52" rx="10"/><text class="t" x="34" y="312">[redacted]</text><text class="s" x="34" y="330"></text></g>
+            <g class="bx"><rect x="20" y="356" width="220" height="52" rx="10"/><text class="t" x="34" y="378">[redacted]</text><text class="s" x="34" y="396"></text></g>
+            <g class="bx"><rect x="20" y="422" width="220" height="52" rx="10"/><text class="t" x="34" y="444">[redacted]</text><text class="s" x="34" y="462"></text></g>
+
+            <g class="bx ai"><rect x="320" y="92" width="230" height="80" rx="10"/><text class="t" x="334" y="115">LiteLLM</text><text class="s" x="334" y="134">key per client → its RunLedger key</text><text class="s" x="334" y="152">model chosen by client or policy</text></g>
+            <g class="bx otl"><rect x="320" y="300" width="230" height="80" rx="10"/><text class="t" x="334" y="323">OTel collector</text><text class="s" x="334" y="342">gRPC · HTTP</text><text class="s" x="334" y="360">protobuf → JSON, adds the key</text></g>
+
+            <g class="bx rl"><rect x="640" y="92" width="240" height="80" rx="10"/><text class="t" x="654" y="115">RunLedger gateway</text><text class="s" x="654" y="134">meters every model call</text><text class="s" x="654" y="152">Ollama priced as laptop running cost</text></g>
+            <g class="bx rl"><rect x="640" y="290" width="240" height="184" rx="10"/>
+              <text class="t" x="654" y="314">RunLedger API</text>
+              <text class="hl" x="654" y="336">[redacted]</text>
+              <text class="s" x="654" y="364">• Gateway: tokens and cost per client</text>
+              <text class="s" x="654" y="384">• OTLP: [redacted]</text>
+              <text class="s" x="666" y="400">split by service name</text>
+              <text class="s" x="654" y="420">• MCP: [redacted]</text>
+              <text class="t" x="654" y="448" style="font-size:12px">4 keys: [redacted]</text><text class="t" x="654" y="464" style="font-size:12px">Scripts · Telemetry</text>
+            </g>
+
+            <g class="bx ext"><rect x="960" y="40" width="220" height="60" rx="10"/><text class="t" x="974" y="64">Ollama</text><text class="s" x="974" y="84">laptop</text></g>
+            <g class="bx ext"><rect x="960" y="150" width="220" height="60" rx="10"/><text class="t" x="974" y="174">OpenRouter</text><text class="s" x="974" y="194">hosted models · picked, not fallback</text></g>
+          </svg>
