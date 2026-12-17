@@ -129,6 +129,9 @@
 <article><h4>Asset Ledger</h4><p>Manages property and construction projects in one place: shared ownership, rent and agreements, expenses, documents and valuations.</p></article>
 <article><h4>MyTV</h4><p>A home media app for live TV and video, with a web player, a Kodi add-on and Fire TV support.</p></article>
 </div>
+<section class="activity" id="activity" aria-labelledby="act-title"><h3 class="group" id="act-title">GitHub activity</h3>
+<div class="cal"><p class="cal-total" id="cal-total"><a href="https://github.com/avs6">See my contributions on GitHub</a></p><div class="cal-scroll" id="cal-scroll" hidden></div>
+<div class="cal-key" aria-hidden="true"><span>Less</span><i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i><span>More</span></div></div></section>
 <p class="lablink">Most of this runs on two machines at home. <a class="go" href="homelab/">See how the homelab is wired</a></p>
 </div></section>
 
@@ -146,4 +149,29 @@ const set=o=>{n.classList.toggle('open',o);b.setAttribute('aria-expanded',o)};
 b.onclick=()=>set(!n.classList.contains('open'));
 n.onclick=e=>{if(e.target.closest('a'))set(false)};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&n.classList.contains('open')){set(false);b.focus()}});
+
+// GitHub contribution calendar: live data from the "data" branch, bundled copy as fallback
+(async()=>{
+  const get=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(6000)});if(!r.ok)throw Error(r.status);const j=await r.json();if(!Array.isArray(j.days)||!j.days.length)throw Error('empty');return j};
+  let c;
+  try{c=await get('https://raw.githubusercontent.com/avs6/avs6.github.io/data/contributions.json')}
+  catch{try{c=await get('contributions.json')}catch{return}}
+  const NS='http://www.w3.org/2000/svg',P=15,X=36,Y=24,day=s=>new Date(s+'T00:00Z');
+  const add=(p,n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;p.append(e);return e};
+  const off=day(c.days[0][0]).getUTCDay(),weeks=Math.ceil((c.days.length+off)/7);
+  const total=c.total.toLocaleString('en-US')+' contributions in the last year';
+  const svg=document.createElementNS(NS,'svg');
+  svg.setAttribute('viewBox','0 0 '+(X+weeks*P)+' '+(Y+7*P));svg.setAttribute('role','img');svg.setAttribute('aria-label','Calendar of '+total);
+  [[1,'Mon'],[3,'Wed'],[5,'Fri']].forEach(([r,t])=>add(svg,'text',{x:0,y:Y+r*P+10},t));
+  let month=-1,last=-9;
+  c.days.forEach(([date,n,l],i)=>{
+    const w=Math.floor((i+off)/7),r=(i+off)%7,dt=day(date);
+    if((r===0||i===0)&&dt.getUTCMonth()!==month){month=dt.getUTCMonth();if(w-last>2&&w<weeks-1){add(svg,'text',{x:X+w*P,y:13},dt.toLocaleString('en-US',{month:'short',timeZone:'UTC'}));last=w}}
+    const q=add(svg,'rect',{x:X+w*P,y:Y+r*P,width:12,height:12,rx:2.5,class:'l'+l});
+    add(q,'title',{},(n||'No')+' contribution'+(n===1?'':'s')+' on '+dt.toLocaleDateString('en-US',{month:'long',day:'numeric',timeZone:'UTC'}));
+  });
+  document.getElementById('cal-total').textContent=total;
+  const box=document.getElementById('cal-scroll');box.append(svg);box.hidden=false;box.scrollLeft=box.scrollWidth;
+  if(box.scrollWidth>box.clientWidth){box.tabIndex=0;box.setAttribute('role','region');box.setAttribute('aria-label','Contribution calendar, scrollable')}
+})();
 </script></body></html>
