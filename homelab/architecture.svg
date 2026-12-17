@@ -58,14 +58,14 @@ path{fill: none; stroke-width: 2;}
             <text class="el l-otlp" x="593" y="330" text-anchor="middle">telemetry key</text>
             <text class="el l-mcp" x="438" y="440" text-anchor="middle">MCP · telemetry key</text>
 
-            <g class="bx"><rect x="20" y="40" width="220" height="42" rx="10"/><text class="t" x="34" y="58">[redacted]</text><text class="s" x="34" y="74"></text></g>
-            <g class="bx"><rect x="20" y="90" width="220" height="42" rx="10"/><text class="t" x="34" y="108">[redacted]</text><text class="s" x="34" y="124"></text></g>
-            <g class="bx"><rect x="20" y="140" width="220" height="42" rx="10"/><text class="t" x="34" y="158">[redacted]</text><text class="s" x="34" y="174"></text></g>
-            <g class="bx"><rect x="20" y="190" width="220" height="42" rx="10"/><text class="t" x="34" y="208">[redacted]</text><text class="s" x="34" y="224"></text></g>
-            <g class="bx"><rect x="20" y="240" width="220" height="42" rx="10"/><text class="t" x="34" y="258">Scripts and agents</text><text class="s" x="34" y="274"></text></g>
-            <g class="bx"><rect x="20" y="290" width="220" height="52" rx="10"/><text class="t" x="34" y="312">[redacted]</text><text class="s" x="34" y="330"></text></g>
-            <g class="bx"><rect x="20" y="356" width="220" height="52" rx="10"/><text class="t" x="34" y="378">[redacted]</text><text class="s" x="34" y="396"></text></g>
-            <g class="bx"><rect x="20" y="422" width="220" height="52" rx="10"/><text class="t" x="34" y="444">[redacted]</text><text class="s" x="34" y="462"></text></g>
+            <g class="bx"><rect x="20" y="40" width="220" height="42" rx="10"/><text class="t" x="34" y="58">Open WebUI</text><text class="s" x="34" y="74">X230 :3010 · chat</text></g>
+            <g class="bx"><rect x="20" y="90" width="220" height="42" rx="10"/><text class="t" x="34" y="108">OpenHands</text><text class="s" x="34" y="124">laptop :3012 · coding agent</text></g>
+            <g class="bx"><rect x="20" y="140" width="220" height="42" rx="10"/><text class="t" x="34" y="158">DeepSeek Harness</text><text class="s" x="34" y="174">X230 :3080 · scripts key</text></g>
+            <g class="bx"><rect x="20" y="190" width="220" height="42" rx="10"/><text class="t" x="34" y="208">BigSet OSS</text><text class="s" x="34" y="224">laptop</text></g>
+            <g class="bx"><rect x="20" y="240" width="220" height="42" rx="10"/><text class="t" x="34" y="258">Scripts and agents</text><text class="s" x="34" y="274">Python, LangGraph, curl</text></g>
+            <g class="bx"><rect x="20" y="290" width="220" height="52" rx="10"/><text class="t" x="34" y="312">OpenClaw</text><text class="s" x="34" y="330">X230 · calls Claude itself</text></g>
+            <g class="bx"><rect x="20" y="356" width="220" height="52" rx="10"/><text class="t" x="34" y="378">Claude Code</text><text class="s" x="34" y="396">laptop · Claude plan</text></g>
+            <g class="bx"><rect x="20" y="422" width="220" height="52" rx="10"/><text class="t" x="34" y="444">Claude Desktop</text><text class="s" x="34" y="462">laptop · Claude plan</text></g>
 
             <g class="bx ai"><rect x="320" y="92" width="230" height="80" rx="10"/><text class="t" x="334" y="115">LiteLLM</text><text class="s" x="334" y="134">key per client → its RunLedger key</text><text class="s" x="334" y="152">model chosen by client or policy</text></g>
             <g class="bx otl"><rect x="320" y="300" width="230" height="80" rx="10"/><text class="t" x="334" y="323">OTel collector</text><text class="s" x="334" y="342">gRPC · HTTP</text><text class="s" x="334" y="360">protobuf → JSON, adds the key</text></g>
