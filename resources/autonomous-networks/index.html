@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autonomous networks, from problem to practice | Abijith Sharma</title>
+<link rel="canonical" href="https://avs6.github.io/resources/autonomous-networks/">
+<meta property="og:title" content="Autonomous networks, from problem to practice"><meta property="og:description" content="A practical guide to autonomous network operations, following one RAN fault from alarm to verified recovery."><meta property="og:type" content="article"><meta property="og:url" content="https://avs6.github.io/resources/autonomous-networks/">
+<meta name="description" content="A practical guide to autonomous network operations, following one RAN fault from alarm to verified recovery.">
+<link rel="stylesheet" href="guide.css">
+<script>document.documentElement.classList.add("js")</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="site-bar"><div><span class="crumb"><a href="../">Resources</a> <span aria-hidden="true">/</span> <a class="brand" href="index.html">Autonomous networks</a></span>
+<nav aria-label="Main navigation"><a href="index.html" aria-current="page">Guide</a><a href="ran-example.html">Worked example</a><a href="architecture.html">Architecture</a><a href="playbook.html">Playbook</a><a href="workbook.html">Workbook</a><a href="solution-packs.html">Solution packs</a><a href="sources.html">Sources</a></nav></div></header>
+<div class="page">
+<nav class="toc" aria-label="On this page"><b>On this page</b><a href="#problem">1. Choose the problem</a><a href="#responsibility">2. Define responsibility</a><a href="#loop">3. Build the loop</a><a href="#proof">4. Prove the result</a><a href="#value">5. Decide what comes next</a><a href="#references">References</a></nav>
+<main id="main">
+<h1>Autonomous networks,<br>from problem to practice</h1>
+<p class="lead">Follow one network incident to understand what autonomy changes, how to build the loop, and how to decide whether it is worth deploying.</p>
+<p>Start with a familiar situation: a cell goes down. The NOC sees several alarms, an engineer checks other systems, someone chooses a recovery action, and another person confirms whether service has returned. Parts of that work may already be automated. The opportunity is to connect the whole process and give the system a clearly defined responsibility.</p>
+<p>This guide follows that process at a fictional mobile operator, Northstar. The other pages go deeper: a full worked example, architecture diagrams, design patterns and a workbook.</p>
+<section id="problem">
+<h2><span class="number">01</span>Choose a problem you can measure.</h2>
+  <p>Northstar has a multi-vendor radio network. Its engineers have dashboards, tickets and scripts, but they still spend time joining the evidence and deciding what to do. A reset might clear an alarm without explaining the cause. A group of cell alarms might actually come from one backhaul or power failure.</p>
+  
+<figure class="viz film" id="alarms" data-ch="[{&quot;name&quot;:&quot;Alarms&quot;,&quot;say&quot;:&quot;Alarms arrive from cells across the area, seconds apart.&quot;,&quot;d&quot;:4.6},{&quot;name&quot;:&quot;Correlate&quot;,&quot;say&quot;:&quot;Timing and topology link them to a shared cause.&quot;,&quot;d&quot;:4},{&quot;name&quot;:&quot;One incident&quot;,&quot;say&quot;:&quot;They become one incident, with one owner and one decision to make.&quot;,&quot;d&quot;:4.2}]">
+<p class="vt">Many alarms, one incident</p>
+<p class="vs">Alarms from neighboring cells can share a cause. Grouping them comes before choosing a fix.</p>
+<canvas role="img" aria-label="Alarms appear across neighboring cells, connect to a shared cause, and gather into one incident."></canvas><ol class="alt"><li>Alarms arrive from cells across the area, seconds apart.</li><li>Timing and topology link them to a shared cause.</li><li>They become one incident, with one owner and one decision to make.</li></ol><p class="say"></p>
+</figure>
+<p>The business problem is the time customers lose service and the effort needed to restore it. That gives the work a purpose. An autonomy target can help describe the capability Northstar wants to develop, but the operator still needs to know which problem it is solving and how an improvement will be measured.<sup><a href="#source-1" aria-label="Source 1">1</a></sup></p>
+  <p>The first decision is scope. Northstar chooses cell-unavailability incidents in one region, through one supported controller, with one approved recovery action. It excludes protected sites, planned maintenance, suspected upstream failures, stale topology and cases needing physical repair. Those cases still need handling; they go to the appropriate operational owner.</p>
+  <div class="example">
+    <p><strong>The working agreement:</strong> for an eligible cell incident, determine whether the approved recovery action is appropriate, execute it within the agreed limits, and independently verify that service has recovered. If the evidence or authority is insufficient, hand the case to a named person.</p>
+  </div>
+  <p>That agreement becomes the scenario contract. It records the trigger, eligible resources, exclusions, desired outcome, action authority, verification criteria and owner. The same boundary must be used by the design team, the test team and the people calculating results.</p>
+  <p>The boundary also determines which reference material applies. A RAN fault package addresses faults in the radio domain. End-to-end subscriber assurance follows the service across domains. An energy loop balances power use with service experience. They can share systems, but they have different responsibilities and success criteria.<sup><a href="#source-2" aria-label="Source 2">2</a></sup></p>
+  <p class="quiet">To try this on a real network, replace Northstar's fictional scope with actual incident records and a named operational owner. <a href="ran-example.html#baseline">Open the complete scenario contract.</a></p>
+</section>
+
+<section id="responsibility">
+<h2><span class="number">02</span>Decide what the system should own.</h2>
+  <p>Walk through recent incidents before discussing a target architecture. For each one, identify who noticed the problem, connected it to a service, diagnosed the cause, selected the action, authorized the change and checked the result. Include an unsuccessful case and an exception. They often reveal the missing handoff more clearly than the successful example.</p>
+  <p>At Northstar, the tools collect alarms and the scripts execute commands. The engineer still assembles context, chooses a remedy and decides when the incident is closed. A conversational assistant may make those tasks quicker. The operational responsibility remains with the engineer until the system can reliably perform the wider workflow.</p>
+  <p>Autonomy levels describe the division of work between people and systems within a defined scope. The progression runs from manual work and assisted tasks toward systems taking more responsibility for decisions and outcomes. For this project, the useful question is concrete: which decisions can the system make under which conditions, and which decisions still require a person?<sup><a href="#source-3" aria-label="Source 3">3</a></sup></p>
+  <p>Northstar starts with a narrow commitment. The system may choose the single approved action only when the required evidence is current and the case meets policy. It must recognize conditions it cannot safely resolve. A power failure should trigger the appropriate handoff, rather than repeated radio resets.</p>
+  <p>People retain responsibility for policy, permitted changes, exceptional cases and physical work. As evidence improves, the operator can extend the system's authority. That extension is an explicit operational decision, supported by testing and a clear way to stop further actions.</p>
+  <p>Keep capability and effectiveness as separate records. A system may perform more tasks autonomously while taking longer to restore service. Another may improve repair time while still relying on people. Both observations matter; a level alone does not establish the value of a deployment.</p>
+  <h3 id="levels">The six levels, in operational terms</h3>
+<p>This is a short reading of the six-level model, using the RAN fault as the example. A formal assessment needs the scenario standard and evidence.</p>
+<figure class="viz ">
+<p class="vt">Who does the work at each level</p>
+<p class="vs">From the level taxonomy in TM Forum IG1218F (Table 8). Verification has no column of its own there.</p>
+<div class="pan"><table class="who"><thead><tr><th>Level</th><th>Execution</th><th>Awareness</th><th>Analysis</th><th>Decision</th><th>Intent / experience</th></tr></thead><tbody><tr style="--r:0"><th scope="row">L0 Manual</th><td class="p">Person</td><td class="p">Person</td><td class="p">Person</td><td class="p">Person</td><td class="p">Person</td></tr><tr style="--r:1"><th scope="row">L1 Assisted</th><td class="s">Shared</td><td class="s">Shared</td><td class="p">Person</td><td class="p">Person</td><td class="p">Person</td></tr><tr style="--r:2"><th scope="row">L2 Partial</th><td class="c">System</td><td class="s">Shared</td><td class="s">Shared</td><td class="p">Person</td><td class="p">Person</td></tr><tr style="--r:3"><th scope="row">L3 Conditional</th><td class="c">System</td><td class="c">System</td><td class="s">Shared</td><td class="s">Shared</td><td class="p">Person</td></tr><tr style="--r:4"><th scope="row">L4 High</th><td class="c">System</td><td class="c">System</td><td class="c">System</td><td class="c">System</td><td class="s">Shared</td></tr><tr style="--r:5"><th scope="row">L5 Full</th><td class="c">System</td><td class="c">System</td><td class="c">System</td><td class="c">System</td><td class="c">System</td></tr></tbody></table></div>
+</figure>
+
+<div class="table-scroll"><table><tr><th>Level</th><th>Operational character</th><th>Illustration: RAN fault</th></tr><tr><td>L0 · Manual</td><td>People monitor, decide and perform operations.</td><td>Engineer detects, diagnoses and changes configuration.</td></tr><tr><td>L1 · Assisted</td><td>Tools support individual tasks; people coordinate and decide.</td><td>Dashboard presents alarms; engineer chooses and performs a runbook.</td></tr><tr><td>L2 · Partial autonomy</td><td>Repeatable tasks automate under defined conditions, with substantial human involvement across the flow.</td><td>Rules create a ticket and run a predefined reset; staff decide and verify.</td></tr><tr><td>L3 · Conditional autonomy</td><td>System handles specified scenarios under defined conditions; exceptions and out-of-scope cases require humans.</td><td>For known signatures, the system selects an approved remedy, executes and verifies; uncertain cases escalate.</td></tr><tr><td>L4 · High autonomy</td><td>Within defined operational boundaries, the system adapts and decides for more complex situations with less routine human intervention.</td><td>It evaluates changing service context, chooses among bounded remedies, verifies outcome, and adapts or escalates when guardrails trigger.</td></tr><tr><td>L5 · Full autonomy</td><td>Target state of full autonomy across broader dynamic environments.</td><td>Independent end-to-end operation across complex changing domains.</td></tr></table></div>
+<p class="quiet">Use the <a href="workbook.html">capability workbook</a> to record how work is divided today.</p>
+</section>
+
+<section id="loop">
+<h2><span class="number">03</span>Connect the decision to a verified outcome.</h2>
+  <p>Now follow cell C-204. Its unavailability alarm arrives. The loop must turn that event into an eligible incident, a justified decision and an independently checked outcome. An implementation needs each of these steps:</p>
+  <ol class="loop" aria-label="Incident control loop">
+    <li><strong>Observe</strong><span>Collect the incident and current state.</span></li>
+    <li><strong>Understand</strong><span>Connect cause, dependencies and impact.</span></li>
+    <li><strong>Decide</strong><span>Select a supported remedy or handoff.</span></li>
+    <li><strong>Authorize</strong><span>Check policy and action limits.</span></li>
+    <li><strong>Act</strong><span>Use the controller and record the change.</span></li>
+    <li><strong>Verify</strong><span>Check cell health and service recovery.</span></li>
+  </ol>
+  
+<figure class="viz film" id="ring" data-ch="[{&quot;say&quot;:&quot;The action works: the incident passes all six steps, recovery is verified and it closes without a person.&quot;},{&quot;say&quot;:&quot;The topology is out of date: the loop stops at Understand and hands over.&quot;},{&quot;say&quot;:&quot;It is a protected site: policy stops it at Authorize and a person takes over.&quot;},{&quot;say&quot;:&quot;Service does not recover: the loop stops at Verify and hands over.&quot;}]">
+<p class="vt">Follow incident C-204</p>
+<p class="vs">The lower layer is the network. The upper layer is the control loop. Choose what happens, then watch how the incident moves between them.</p>
+<fieldset class="choices"><legend>What happens?</legend><label><input type="radio" name="run" value="ok" checked>The action works</label><label><input type="radio" name="run" value="stale">The topology is out of date</label><label><input type="radio" name="run" value="blocked">It is a protected site</label><label><input type="radio" name="run" value="failed">Service does not recover</label></fieldset><canvas role="img" aria-label="A network of cells, routers and a core, with a six-step control loop above it and a named person at its center. Cell C-204 fails and the incident moves around the loop."></canvas><ol class="alt"><li>The action works: the incident passes all six steps, recovery is verified and it closes without a person.</li><li>The topology is out of date: the loop stops at Understand and hands over.</li><li>It is a protected site: policy stops it at Authorize and a person takes over.</li><li>Service does not recover: the loop stops at Verify and hands over.</li></ol><p class="say"></p>
+</figure>
+<p>The event processor first removes duplicates and checks whether nearby alarms indicate a common upstream fault. It retrieves the topology, recent changes, maintenance state, affected services and neighboring cell health. If required inputs are missing or stale, the case cannot proceed to autonomous execution.</p>
+  <p>For an eligible, recognized fault pattern, the decision service proposes the approved recovery action. A separate policy check establishes whether that action is permitted now. It checks protected sites, competing changes, capacity, previous attempts and cooldown limits. The evidence and the policy decision stay attached to the incident.</p>
+  <p>The execution service acquires a resource lock, rechecks the relevant state and sends an authenticated request to the controller. It includes a change identifier and an idempotency key so that a repeated request can be recognized. If the controller times out, the system must reconcile the actual state before issuing another command.</p>
+  <p>Verification checks whether the cell and affected service have recovered for an agreed stable period. A successful controller response or a cleared alarm is only part of that evidence. The service owner needs to know whether traffic recovered, whether neighboring cells were harmed and whether the fault returned.</p>
+  <p>Keep service restoration and fault rectification distinct. A workaround can restore customers while a faulty board or infrastructure problem remains open. The fault-management package extends through repair of the underlying fault or risk, so the wider process needs a repair owner and evidence of that closure too.<sup><a href="#source-4" aria-label="Source 4">4</a></sup></p>
+  <p>The architecture follows these responsibilities. Service operations owns the service objective; the resource-domain workflow owns diagnosis and recovery; controllers perform authorized changes; knowledge and intelligence services can support analysis. APIs connect those responsibilities. An intent interface is one part of the integration, alongside inventory, telemetry, tickets, policy and actuation.<sup><a href="#source-5" aria-label="Source 5">5</a></sup></p>
+  <p class="quiet">The flow above is my own design. <a href="architecture.html#ran">Open the detailed RAN diagram</a> and <a href="playbook.html#patterns">interface contracts</a> when you need implementation detail.</p>
+</section>
+
+<section id="proof">
+<h2><span class="number">04</span>Prove the result before expanding authority.</h2>
+  <p>Northstar's first deliverable is a trustworthy baseline. The team joins incidents, actions, interventions and service outcomes using the scenario contract. Missing verification remains missing evidence. Failed, escalated and unresolved incidents stay in the result.</p>
+  <p>The pilot then increases responsibility in stages. Historical replay tests the decisions against known cases. Live shadow operation tests recommendations without network writes. Supervised execution tests the real controller and recovery process. A bounded autonomous trial follows only when the operator accepts the evidence and authorizes it.</p>
+  <p>The worked example uses an illustrative eight to twelve weeks. The actual duration depends on access, incident frequency, data quality and approvals. Agree the sample, thresholds, comparison and stop conditions before enabling live actions.</p>
+  
+<figure class="viz ">
+<p class="vt">Authority grows with evidence</p>
+<p class="vs">Each stage gives the system more freedom, and only after the previous one has been reviewed.</p>
+<ol class="stages" style="--n:4"><li><i style="--h:28px;--k:0"></i><b>Replay</b><span>Past cases only. No network access.</span></li><li><i style="--h:62px;--k:1"></i><b>Shadow</b><span>Live data. Recommends, changes nothing.</span></li><li><i style="--h:106px;--k:2"></i><b>Supervised</b><span>Real actions, each approved by a person.</span></li><li><i style="--h:150px;--k:3"></i><b>Bounded trial</b><span>Acts alone, inside agreed limits.</span></li></ol>
+</figure>
+<div class="table-scroll">
+    <table>
+      <thead><tr><th>Question</th><th>Evidence to retain</th></tr></thead>
+      <tbody>
+        <tr><td>Did the service improve?</td><td>Time to verified restoration, affected subscriber-minutes, recurrence and unresolved cases.</td></tr>
+        <tr><td>Did the system complete its responsibility?</td><td>Eligible incidents verified resolved without human intervention, alongside exclusions and handoffs.</td></tr>
+        <tr><td>Did it operate within the agreed limits?</td><td>Policy decisions, attempted actions, unknown controller states, adverse outcomes and stop events.</td></tr>
+        <tr><td>Is it worth running?</td><td>Verified effort avoided, eligible volume, implementation cost, ongoing cost and finance-approved assumptions.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p>Definitions make the evidence interpretable. The pilot's zero-touch rate counts eligible incidents resolved and verified without a person, divided by all eligible incidents. It differs from a measure of automated sub-scenarios. Time to service restoration also differs from time to complete fault repair. Record the population and clocks with every reported result.</p>
+  <p>Compare similar conditions where possible: the same incident types, traffic patterns, vendors and observation period. Use matched sites or a phased rollout when practical. Report exclusions and uncertainty. An apparent improvement after deployment may also reflect a quieter incident population or a change elsewhere in the network.</p>
+  <p>A trial establishes evidence for the operator's deployment decision. Formal autonomy assessment has its own scenario questionnaire, coverage rules and live-operation evidence requirements. Keep those claims distinct, using the applicable document and service-guide versions.<sup><a href="#source-6" aria-label="Source 6">6</a></sup></p>
+  <p class="quiet"><a href="ran-example.html#pilot">Open the full pilot plan and acceptance scorecard.</a></p>
+</section>
+
+<section id="value">
+<h2><span class="number">05</span>Decide whether to stop, improve or expand.</h2>
+  <p>Northstar's financial example shows why a successful technical trial still needs an investment decision. Assume 12,000 scoped incidents each year, half eligible for the loop. Improving verified zero-touch resolution from 10% to 50% of those eligible incidents would produce 2,400 additional resolutions without human intervention.</p>
+  <p>At thirty minutes avoided per additional resolution, that represents 1,200 hours of released capacity. Valued at 60 currency units an hour, its gross capacity value is 72,000. If only a quarter can be realized as a financial saving, that becomes 18,000. After 15,000 in incremental annual running cost, the remaining annual labor value is 3,000 before one-time implementation costs.</p>
+  
+<figure class="viz ">
+<p class="vt">From released time to real savings</p>
+<p class="vs">Northstar’s example, in currency units per year.</p>
+<div class="bars"><div class="row"><span>Value of hours released</span><div><i class="" style="--w:100%;--d:0s"></i></div><b>72,000</b></div><div class="row"><span>Savings actually realized</span><div><i class="" style="--w:25%;--d:0.25s"></i></div><b>18,000</b></div><div class="row"><span>Annual running cost</span><div><i class="hand" style="--w:20.83%;--d:0.5s"></i></div><b>15,000</b></div><div class="row"><span>Left over</span><div><i class="ok" style="--w:4.17%;--d:0.75s"></i></div><b>3,000</b></div></div>
+</figure>
+<div class="example"><p><strong>The decision changes with the assumptions.</strong> A smaller eligible population, less time avoided or a lower realization rate can remove that margin. The released hours may still be useful for other work, but an actual reduction in spending needs a corresponding operational and finance decision.</p></div>
+  <p>These figures are fictional planning assumptions. The example excludes customer-impact benefits, revenue effects, nonlabor benefits and one-time costs. Add those only when their measurement and attribution are defensible, and avoid counting the same improvement twice. The <a href="workbook.html#calculator">calculator</a> lets you explore the assumptions.</p>
+  <p>The review brings the evidence together: service outcomes, the system's capability, the quality of its exceptions, and the cost of operating it. The operator may stop a weak use case, fix a specific gap, continue gathering evidence, or authorize a carefully defined expansion.</p>
+  <p>Expansion starts another scoped decision. A second action, another vendor, a new region or collaboration with the transport domain changes the conditions under which the loop works. Reuse the proven interfaces and test cases, then reassess the new boundary, authority and evidence. The result is a repeatable operating method that can grow with experience.</p>
+  <p class="quiet">The labor model is my own simplification, not the official business-value formula. <a href="ran-example.html#value">See the full calculation</a>.</p>
+</section>
+
+<section id="references">
+<h2>References</h2>
+<ol>
+<li id="source-1"><a href="https://www.tmforum.org/resources/introductory-guide/autonomous-networks-framework-v2-0-0-ig1218f/">IG1218F</a>: connects the framework, measures, implementation and operating journey.</li>
+<li id="source-2"><a href="https://www.tmforum.org/resources/standard/ig1339-autonomous-networks-l4-high-value-scenarios-v2-4-0/">IG1339</a>: scenario boundaries and RAN fault scope.</li>
+<li id="source-3"><a href="https://www.tmforum.org/resources/standard/ig1252-autonomous-network-levels-evaluation-methodology-v1-2-0/">IG1252</a> and <a href="https://www.tmforum.org/resources/standard/ig1256-autonomous-network-effectiveness-indicators-v3-2-0/">IG1256</a>: capability evaluation and effectiveness measures.</li>
+<li id="source-4"><a href="https://www.tmforum.org/resources/guidebook/ig1523a-an-l4-wireless-network-fault-management-solution-package-v2-0-0/">IG1523A</a>: wireless fault handling through repair.</li>
+<li id="source-5"><a href="https://www.tmforum.org/resources/standard/ig1251-autonomous-networks-reference-architecture-v1-0-1/">IG1251</a>: operational-layer interactions and the broader interface set.</li>
+<li id="source-6"><a href="https://www.tmforum.org/resources/standard/ig1392-autonomous-networks-levels-assessment-and-certification-whitepaper-v2-0-0/">IG1392</a>: assessment and evidence guidance.</li>
+</ol>
+<p class="quiet">These link to TM Forum's own pages, and some need a login. See <a href="sources.html">Sources</a> for what each document covers.</p>
+</section>
+
+<nav class="next" aria-label="Next and previous page"><span></span><a href="ran-example.html">Next: Worked example</a></nav>
+</main>
+</div>
+<footer><p>I build these guides with AI assistance. Personal study notes on autonomous networks, compiled for learning. Northstar and its figures are fictional. The designs are my own interpretation and are not affiliated with or endorsed by TM Forum. Source status was checked on 30 November 2026. <a href="../">All resources</a></p></footer>
+<script src="visuals.js"></script>
+</body>
+</html>

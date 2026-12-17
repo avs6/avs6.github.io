@@ -307,3 +307,6 @@ figcaption{margin-top:14px;font-size:15.5px;color:var(--ink-2)}
 .latest a{font-weight:500;color:var(--ink);overflow-wrap:anywhere}.latest a:hover{color:var(--blue)}.latest li:last-child{padding-bottom:0}
 @media(max-width:760px){.shelf.two{grid-template-columns:1fr}}
 .jump{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:30px}.jump a{color:var(--ice);font-weight:600;padding:4px 0}.jump a:hover{color:#fff}
+
+.feature.wide{grid-column:1/-1}
+@media(min-width:861px){.feature.wide{display:grid;grid-template-columns:1fr 1fr}.feature.wide figure{display:grid;align-items:center}}
