@@ -310,3 +310,43 @@ figcaption{margin-top:14px;font-size:15.5px;color:var(--ink-2)}
 
 .feature.wide{grid-column:1/-1}
 @media(min-width:861px){.feature.wide{display:grid;grid-template-columns:1fr 1fr}.feature.wide figure{display:grid;align-items:center}}
+
+/* Motion: canvas scenes with a play button and chapter bar */
+.film canvas,.mini canvas{display:block;width:100%}
+html:not(.js) .film canvas,html:not(.js) .mini,html:not(.js) .film .say,html:not(.js) [data-path]{display:none}
+.js .film .still{display:none}
+.film{min-width:0}
+.film .say{margin-top:8px;min-height:3.2em;max-width:62ch;font-size:17px;line-height:1.55}
+.deck{display:flex;align-items:center;gap:14px;margin-top:14px}
+.deck .play{flex:none;display:grid;place-items:center;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:var(--ink);color:#fff;cursor:pointer;transition:transform .25s cubic-bezier(.2,.8,.2,1),background .25s}
+.deck .play:hover{transform:scale(1.06)}.deck .play svg{width:20px;height:20px;fill:currentColor}
+.segs{flex:1;display:flex;gap:5px;min-width:0}
+.segs button{flex:1;min-width:0;height:34px;padding:0;border:0;background:none;cursor:pointer;position:relative}
+.segs button:before,.segs i{content:"";position:absolute;left:0;right:0;top:15px;height:4px;border-radius:2px;background:#c5d1dc;transition:height .2s,top .2s}
+.segs i{background:var(--blue);transform:scaleX(0);transform-origin:left}
+.segs button:hover:before,.segs button:hover i{height:8px;top:13px}
+.deep .deck .play{background:var(--on-deep);color:var(--ink)}
+.deep .segs button:before{background:#2b4058}.deep .segs i{background:var(--ice)}
+
+/* Featured projects */
+.deep .spot.cinema{display:block;padding:0;overflow:hidden}
+.cinema .film{padding-bottom:4px}
+.cinema .deck,.cinema .film .say{margin-inline:clamp(20px,3vw,40px)}
+.cinema .film .still{padding:32px}
+.cinema .about{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);padding:clamp(24px,3vw,40px);margin-top:10px;border-top:1px solid var(--deep-line)}
+.cinema .facts{margin-top:6px}
+.deep .mini{margin-bottom:20px;border-radius:9px;overflow:hidden}
+.deep .trio article:has(.mini){border-top:0;padding-top:0}
+
+/* Homelab */
+.lab-hero .wrap.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.12fr);gap:0 clamp(24px,4vw,56px);align-items:center}
+.lab-hero .split .spec{grid-column:1/-1}
+#lab3d .say{min-height:3.2em;color:var(--on-deep-2)}
+.js #wiring .diagram{overflow:hidden}.js #wiring svg.arch{min-width:0;width:100%;aspect-ratio:1280/746}
+.paths li{transition:background .3s}
+.paths [data-path]{margin-top:14px;padding:9px 16px;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);font:600 15px/1.3 var(--body);cursor:pointer;transition:border-color .2s,background .2s}
+.paths [data-path]:hover{border-color:var(--c);background:var(--paper)}
+@media(max-width:860px){.cinema .about,.lab-hero .wrap.split{grid-template-columns:minmax(0,1fr)}.lab-hero .film{margin-top:28px}}
+@media(max-width:600px){.js #wiring svg.arch{aspect-ratio:1.02}}
+@media print{.deck,.film canvas,.mini,[data-path],.film .say{display:none}.js .film .still{display:block}}
+.cinema .still svg{max-width:720px;margin-inline:auto}
