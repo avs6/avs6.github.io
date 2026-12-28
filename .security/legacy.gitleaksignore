@@ -1,0 +1,3 @@
+# Exact audited legacy locations only; new occurrences must fail.
+# Never regenerate automatically or add an exception for a real credential.
+
